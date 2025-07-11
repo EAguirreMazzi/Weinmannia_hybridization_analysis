@@ -1,0 +1,35 @@
+#### Iterate over valid test only
+# Define the base path and executable
+$basePath = "C:/Users/aedua/Documents/Weinmannia/PROJECTS/2_hybridization/central_andes/v6/newHybrid"
+$exePath = "C:/Users/aedua/Documents/Weinmannia/PROJECTS/newhybrids/bin/PC/NewHybrids_PC_1_1_WOG.exe"
+$gtyFreqPath = "C:/Users/aedua/Documents/Weinmannia/PROJECTS/2_hybridization/central_andes/scripts/newHybrid.R/NewTwoGensGtypFreq.txt"
+
+
+# List of valid folder names to loop over
+$validFolders = @(
+    "test1",  "test2",  "test3",  "test4",  "test6",  "test7",  "test9",  "test10",
+    "test11", "test12", "test13", "test14", "test15", "test16", "test17", "test18",
+    "test20", "test26", "test29", "test30", "test31", "test32", "test34", "test36",
+    "test37", "test38", "test39", "test40", "test41", "test42", "test45"
+)
+
+# Loop through each folder in the list
+foreach ($folderName in $validFolders) {
+    $folderPath = Join-Path -Path $basePath -ChildPath $folderName
+    $inputFilePath = Join-Path -Path $folderPath -ChildPath "nhyb.txt"
+    
+    # Check if the folder exists
+    if (Test-Path $folderPath) {
+        # Change to the current folder
+        Set-Location -Path $folderPath
+      
+        # Construct the command
+        $command = "& '$exePath' -d '$inputFilePath' -c $gtyFreqPath --no-gui"
+        
+        # Execute the command
+        Invoke-Expression $command
+    } else {
+        Write-Host "Folder $folderName does not exist. Skipping."
+    }
+}
+

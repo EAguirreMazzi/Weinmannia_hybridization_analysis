@@ -1,0 +1,34 @@
+FROM rocker/r-ver:4.0.3
+
+# Set environment variables for non-interactive installation
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    libcurl4-openssl-dev \
+    libssl-dev \
+    libxml2-dev \
+    libfontconfig1-dev \
+    libharfbuzz-dev \
+    libfribidi-dev \
+    libfreetype6-dev \
+    libpng-dev \
+    libtiff5-dev \
+    libjpeg-dev \
+    vim \
+    git \
+    curl \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+#add extra dependencies, causing problems
+RUN apt-get install -y libicu-dev
+
+# Install required R packages
+RUN R -e "install.packages(c('devtools', 'xml2', 'curl', 'openssl', 'systemfonts', 'textshaping', 'httr2', 'rcmdcheck', 'roxygen2', 'rversions', 'urlchecker', 'credentials', 'gert', 'gh', 'ragg', 'usethis', 'pkgdown'), repos='https://cran.r-project.org')"
+
+# Install gghybrid and admixtools
+RUN R -e "devtools::install_github('ribailey/gghybrid')"
+#RUN R -e "devtools::install_github('uqrmaie1/admixtools')"
+
+# Set default command
+CMD ["sh"]
