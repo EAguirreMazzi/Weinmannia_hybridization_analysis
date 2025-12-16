@@ -17,14 +17,18 @@ df_lm<-read.table( file=paste0(fpath, "Ready_data_frame.txt"),sep="\t", header =
 df_lm$KSD<- round(df_lm$KSD, 2) #round for visualization
 df_lm$geo_dist <- round(df_lm$geo_dist_mean/1000) #round and make them KM
 
-SNAQtree<-read.tree("2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/net1_majtree_rooted.nw")
+SNAQtree<-read.tree("2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/2alleles/SNaQ_h2_major_tree_bestnet.nw")
+
 #rename variables to avoid changing downstream script
 names(df_lm)[names(df_lm)%in% c("geo_dist_mean","phylo_dist_min")] <- c("geo_dist","phylo_dist")
 
 #FIRST subset data correpondin with data from only the upper or lower triangle
 
-fixeff_to_plot<- cbind.data.frame(variable=c("FST", "phylo_dist", "geo_dist","KSD"), 
-    name= c("Fixation index\n(FST)", "Phylogenetic distance\n(substitutions/site)", "Mean geographic\ndistance (Km)", "Altitudinal distribution\ndissimilarity (KSD)"))
+names(df_lm)
+
+fixeff_to_plot<- cbind.data.frame(variable=c("FST", "phylo_dist","TCPD_net", "geo_dist","KSD"), 
+    name= c("Fixation index\n(FST)", "Phylogenetic distance\n(substitutions/site)",
+    "Phylogenetic distance\n(TCPD)", "Mean geographic\ndistance (Km)", "Altitudinal distribution\ndissimilarity (KSD)"))
 fixeff_heatmaps <- list(); fixeff_matrices <- list()
 for(i in seq_along(fixeff_to_plot$variable)){
     # First, ensure you have unique pairs (remove duplicates if needed)
@@ -68,9 +72,9 @@ for(i in seq_along(fixeff_to_plot$variable)){
 response_to_plot<- cbind.data.frame(variable_sufix = c("_all", "_F12", "_BX"),
                     names   =  c("(BX + F1|F2)","(F1|F2)","(BX)"),
                     title= c("All hybrids", "1st or 2nd generation hybrids", "Backcross hybrids"))
-df_lm$count_all<- rowSums(df_lm[,c("F1_F2","BX0","BX0")])
+df_lm$count_all<- rowSums(df_lm[,c("F1_F2","BX0","BX1")])
 df_lm$count_F12<- df_lm[,c("F1_F2")]
-df_lm$count_BX<- rowSums(df_lm[,c("BX0","BX0")])
+df_lm$count_BX<- rowSums(df_lm[,c("BX0","BX1")])
 
 response_heatmaps<- list()
 report_hybridization<- list()
@@ -129,13 +133,16 @@ for(i in 1:nrow(response_to_plot)){
 #SNAQtree$node.label[is.na(SNAQtree$node.label)]<- ""
 SNAQtree_ingroup<- drop.tip(SNAQtree, "trichosperma")
 
+
 #Plot tree vertical and horizontal
-tree_plot<-ggtree(SNAQtree_ingroup,branch.length = "none")+
+tree_plot<-ggtree(SNAQtree_ingroup,branch.length = "none",ladderize = F)+
     theme(plot.margin=margin(t=70))+geom_tiplab(size=3)+
     #geom_tiplab(size=3,align=TRUE, linesize=0.5, linetype="dotted",hjust = 0,offset=0.4)+
     xlim(c(0,10))
 
-tree_plot_h<-ggtree(SNAQtree_ingroup, layout = "dendrogram", branch.length = "none")
+
+
+tree_plot_h<-ggtree(SNAQtree_ingroup, layout = "dendrogram", branch.length = "none", ladderize = F)
     #theme(plot.margin=margin(l=70))
 
 tree_all <- tree_plot_h + labs(title = paste0(response_to_plot$title[1],"\n", response_to_plot$names[1] ) )+theme(plot.title = element_text(hjust = 0.5))
@@ -174,16 +181,21 @@ add_topology_to_heatmap <- function(heatmap, tree_vertical=tree_plot, tree_horiz
 
 tree_fst <- tree_plot_h + labs(title = paste0("Genetic differentiation" ,"\n","(FST [Fixation Index])"))+ theme(plot.title = element_text(hjust = 0.5))
 tree_phy <- tree_plot_h + labs(title = paste0("Phylogenetic distance","\n","(under GTRGAMMA+I)"))+ theme(plot.title = element_text(hjust = 0.5))
+tree_TCPD <- tree_plot_h + labs(title = paste0("Tree/Network-based Coalescent","\n","Phylogenetic Distance"))+ theme(plot.title = element_text(hjust = 0.5))
+
 
 gendist_heatmaps_p<- ggarrange(
-    ggarrange(ggplot()+theme_void(),tree_fst,tree_phy , ncol=3,widths = c(0.20,0.4,0.4), labels=c("","A","B")),
-    ggarrange(tree_plot,fixeff_heatmaps[[1]]+labs(fill="FST"), fixeff_heatmaps[[2]]+labs(fill="Substitutions/Site"),ncol=3, widths = c(0.2,0.4,0.4)),
-    nrow = 2, heights = c(0.2,0.8), align = "hv")
+    ggarrange(ggplot()+theme_void(),tree_fst,tree_phy,tree_TCPD, ncol=4,widths = c(0.1,0.3,0.3,0.3), labels=c("","A","B","C")),
+    ggarrange(tree_plot,
+                fixeff_heatmaps[[1]]+labs(fill="FST"), 
+                fixeff_heatmaps[[2]]+labs(fill="Substitutions/Site"),
+                fixeff_heatmaps[[3]]+labs(fill="TCPD"),
+                ncol=4, widths = c(0.1,0.3,0.3,0.3)),
+    nrow = 2, heights = c(0.1,0.3), align = "hv")
 
 svg(paste0(fpath, "gendist_heatmaps.svg" ), width=10, height = 5)
 gendist_heatmaps_p
 dev.off()
-
 
 
 #OR use
@@ -226,7 +238,7 @@ geo_heatmaps<- ggarrange(
 # geo_heatmaps[[2]] <- add_topology_to_heatmap(fixeff_heatmaps[[4]])
 # geo_heatmaps[[3]] <- elevation_distr
 
-geo_heatmaps_p <- ggarrange(geo_heatmaps, elevation_distr, ncol=3, nrow=1,widths = c(0.66,0.33), labels=c("","C"))
+geo_heatmaps_p <- ggarrange(geo_heatmaps, elevation_distr, ncol=2, nrow=1,widths = c(0.66,0.33), labels=c("","C"))
 
 
 svg(paste0(fpath, "geo_alt_dist_heatmaps.svg" ), width=20, height = 8)
@@ -261,3 +273,67 @@ summary(report_hybridization$`1st or 2nd generation hybrids`)
 print("\n-----------------\n")
 sink()
 
+
+
+df_lm$count_all<-paste0(df_lm$count_F12, ":", df_lm$count_BX)
+
+# Make a plot for poster summary
+
+i<-1
+    hybrid_variables <- names(df_lm)[grep(response_to_plot$variable_sufix[i],names(df_lm))]
+    # First, ensure you have unique pairs (remove duplicates if needed)
+    df_unique <- unique(df_lm[, c("source0", "source1", hybrid_variables)])
+    melt_vars<-list()
+    for(j in seq_along(hybrid_variables)){    
+        # initialize matrix(use template)
+        m<- matrix(0, nrow = 10, ncol=10, dimnames = list(SNAQtree$tip.label[-1],SNAQtree$tip.label[-1]))
+        # Fill the lower triangle
+        m[cbind(df_unique$source0, df_unique$source1)] <- df_unique[,hybrid_variables[j]]
+        # Fill the upper triangle with NA (make symmetric)
+        m[cbind(df_unique$source1, df_unique$source0)] <- df_unique[,hybrid_variables[j]]
+        #order matrix as in tree
+        m <- m[SNAQtree$tip.label[-1],SNAQtree$tip.label[-1]]
+  #      #save the matrices, set diagonal to 0 (this will be used to explore corr between vars) 
+ #       diag(m) <- 0
+#        fixeff_matrices[[fixeff_to_plot$variable[i]]]<- m
+        #keep lower tri and NA diagonal
+        report_hybridization[[response_to_plot$title[i]]]<-colSums(!m==0, na.rm = T)
+        diag(m) <- NA
+        melt_vars[[j]] <- melt(m, value.name = hybrid_variables[j])
+    }
+    melt_ms<-merge(merge(melt_vars[[1]], melt_vars[[2]],by=c("Var1","Var2")), melt_vars[[3]],by=c("Var1","Var2"))
+    names(melt_ms)<- c("source0", "source1", "Proportion","p_val", "count")
+    melt_ms$significance_code <- ifelse(melt_ms$p_val <= 0.05 & !melt_ms$count==0, "*", "") #given that all test had pval < 0.05 this simplyfies the code
+
+
+
+
+    reduced_response_heatmap <- ggplot(data=melt_ms,
+    aes(x=source0, y=source1, fill=Proportion))+
+    geom_tile()+
+#   geom_text(aes(label = significance_code ), nudge_y = 0.2, size=5, color="black")+
+    geom_text(aes(label = count),size=5)+
+    scale_fill_distiller(palette = "Spectral", direction=-1,na.value = "white")+
+    scale_x_discrete(position = "top") +
+    labs(fill="All hybrid proportions", 
+    #title = "Hybrids between all species pairs",
+    caption = "Numbers = Early generation (F1 or F2) : Backcross")+
+    theme_minimal()+
+    theme(panel.grid = element_blank(),
+      legend.position = "bottom", legend.direction = "horizontal",
+      #legend.title.align=0.5,
+      text = element_text(size=20),   # Reduce legend text size
+     #   legend.title = element_text(size=20),  # Reduce legend title size
+     #   legend.key.size = unit(0.5, "cm"),    # Reduce legend key size (scale)
+        axis.title = element_blank(), 
+        axis.text.x = element_text(angle=45),
+        axis.text.y = element_text(angle=45),
+        plot.title = element_text(hjust = 0.5),
+        plot.caption = element_text(hjust = 0.5))
+
+
+svg(paste0(figures,"presentation/allhybrid_heatmap.svg"))
+reduced_response_heatmap
+dev.off()
+
+df_lm[df_lm$source1 == "reticulata" & df_lm$source0 == "ovata",]

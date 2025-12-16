@@ -51,7 +51,7 @@ dim(allelic_data_gA)
 #start_time<-Sys.time()
 #npc<- estim_ncpPCA(allelic_data_gA, scale = TRUE) # Five was selected as well
 #end_time_npc<-Sys.time()
-resPC_gA<- imputePCA(allelic_data_gA, ncp=5, scale = TRUE, row.w = ifelse(species_gA=="hybrid",0.001, 1))
+#resPC_gA<- imputePCA(allelic_data_gA, ncp=5, scale = TRUE, row.w = ifelse(species_gA=="hybrid",0.001, 1))
 #save(resPC_gA, file=paste0(fpath,"imputePCA_allelic_data_groupA_min80.R"))
 #load(file = paste0(fpath,"imputePCA_allelic_data_groupA_min80.R"))
 #subset color pallete/species guide:

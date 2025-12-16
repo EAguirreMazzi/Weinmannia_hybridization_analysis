@@ -1,3 +1,3 @@
 bsub -G compute-christine.e.edwards -q general -R "rusage[mem=16GB]" \
      -a "docker(r-base:4.0.3)" /bin/bash -c \
-     "/storage1/fs1/christine.e.edwards/Active/aguirre/fineRADstructure-tools/sampleLD.R -s 1 -n 500 populations.haps.radpainter W239.radpainter"
+     "/storage1/fs1/christine.e.edwards/Active/aguirre/fineRADstructure-tools/sampleLD.R -s 1 -n 500 populations.haps.radpainter SampleLD.haps.radpainter"

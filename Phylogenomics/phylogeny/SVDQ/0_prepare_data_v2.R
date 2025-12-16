@@ -13,6 +13,7 @@ dir.create(outpath)
 #all snps
 #gl<-(paste0(gsub("Dsuite","SVDQ",fpath), prefix,"_SNPfiltr.allsnps.vcf.gz"))
 #usnps
+#read vcf filter and load it to dartR
 vcfR_created<- "yes"
 if(vcfR_created == "no"){
 vcfR <- read.vcfR("2_hybridization/central_andes/v6/phylogenomics/indiv_ALL/populations.snps.vcf")
@@ -25,15 +26,16 @@ write.vcf(vcfR, paste0(outpath, "filt10X.vcf.gz"))
 #
 gl<-gl.read.vcf(paste0(outpath, "filt10X.vcf.gz"))
 gl<- gl.compliance.check(gl)
-#we lost boliviensis here not a problem was outgroups (problematically)
-#read popmap and assign populations
+
+#read popmap and assign populations (needed for SVDquartets if using more than one individual per species/population)
 popmap<-read.csv("2_hybridization/central_andes/v6/phylogenomics/phylo_v6_sample_index.txt", sep = "\t", header = T)
 popmap<- popmap[popmap$Sequence_ID %in% gl$ind.names,]
 popmap$Sequence_ID[match(popmap$Sequence_ID , gl$ind.names)] == gl$ind.names 
 gl$pop<- factor(popmap$species[match(popmap$Sequence_ID , gl$ind.names)])
-#downsample overrepresented species 
+
+#filter downsample overrepresented species (skip)
 count_per_species<-aggregate(popmap$Sequence_ID, list(popmap$species), length)
-#select ten- for these:
+#select 10 for each of for these species (Its extremely slow if you have many):
 gt10_sp<-count_per_species$Group.1[count_per_species$x > 7]
 p4<-"tmp";gl.report.callrate(gl, method="ind", save2tmp=TRUE);tmp<- tempfile();sink(tmp);gl.report.callrate(gl, "ind");sink();skip<-grep("ind_name",readLines(tmp))-1
 callrate<-read.table(tmp, skip = skip, nrows=length(gl$ind.names), header=TRUE)
@@ -46,12 +48,11 @@ for(i in seq_along(gt10_sp)){
 }
 gl <- gl.drop.ind(gl, ind.list=samples_to_drop,mono.rm=TRUE, recalc=TRUE)
 #create nexus file for svdq
-
 gl2svdquartets(gl,
                 outfile = "filt_10X.nex",
                 outpath = outpath)
 
-#Edit the file a bit then run on cluster (or locally)
+#Edit the svdquartets block in the file to adjust analysis then run on cluster (or locally)
 
 bsub -G compute-christine.e.edwards -q general -R "rusage[mem=32GB]" \
      -a "docker(python:2.7)" /bin/bash -c \

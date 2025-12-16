@@ -62,4 +62,6 @@ SVDtopology_all_outgroups <- "((boliviensis:100,trichosperma:100)0.564000:56.4,(
 if(NGSAdmixture_version == "min80"){
   group_species<-read.csv("C:/Users/aedua/Documents/Weinmannia/PROJECTS/2_hybridization/central_andes/v5/NGSadmix/WCA470_min80/group_species_colors.txt", header = T, sep="\t")
   db<-read.table("C:/Users/aedua/Documents/Weinmannia/PROJECTS/2_hybridization/central_andes/v5/NGSadmix/WCA470_min80/DB_NGSAdmix_K10_categories_with_names.txt", header=TRUE)
+  species_colors<- setNames(group_species$color[1:10],group_species$species[1:10])
+
 }

@@ -120,6 +120,8 @@ non_hybrid_data <- pcoa_axis %>% filter(species != "hybrid")
 #mean axis for each species to add text
 meanAxis_species <-aggregate(non_hybrid_data[paste0("Axis.",1:5)], by=list(species=non_hybrid_data$species), FUN=mean)
 # Plot PCoA with species-specific convex hulls
+species_colors
+
 pcoa_plots<- list()
 for(i in 1:ncol(combn(1:5,2))){
 pcoa_plots[[paste(axis_pairs[,i], collapse = "_")]] <- ggplot() +

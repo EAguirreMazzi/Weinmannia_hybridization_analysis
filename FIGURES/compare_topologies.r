@@ -45,30 +45,25 @@ for(pair in 1:nrow(pairs)){
   }  
 }
 
-i<-1
+
 for(i in 1:nrow(common_splits_df)){
   tmp<-common_splits_df[i,tree_names]
   common_splits_df$tree_set[i]<-paste0(names(trees)[!tmp==""], collapse = "+")
 }
 
-#now after the above loop inferno lets plot the trees
-
-common_splits_df$tree_set<-gsub("raxml", "RAxML",common_splits_df$tree_set)
-common_splits_df$tree_set<-gsub("svdq", "SVDQuartets",common_splits_df$tree_set)
-common_splits_df$tree_set<-gsub("snaqma\\+snaqmi", "SNaQ (h=1) major and minor trees",common_splits_df$tree_set)
-common_splits_df$tree_set<-gsub("snaqma", "SNaQ (h=1) major tree",common_splits_df$tree_set)
-common_splits_df$tree_set<-gsub("snaqmi", "SNaQ (h=1) minor tree",common_splits_df$tree_set)
-common_splits_df$tree_set<-gsub("\\+", "\\ + ",common_splits_df$tree_set)
-
-
-
 tree_names2<-gsub("raxml", "RAxML",tree_names)
 tree_names2<-gsub("svdq", "SVDQuartets",tree_names2)
-tree_names2<-gsub("snaqma", "SNaQ (h=1) major tree",tree_names2)
-tree_names2<-gsub("snaqmi", "SNaQ (h=1) minor tree",tree_names2)
+tree_names2<-gsub("snaq_h2", "SNaQ_h2",tree_names2)
+tree_names2<-gsub("phylonet_h3", "Phylonet_h3",tree_names2)
+tree_names2<-gsub("admixtools_h5", "Admixtools_h5",tree_names2)
 
 
-i<-1
+#replace names 
+for(i in seq_along(tree_names)){
+ common_splits_df$tree_set <- gsub(tree_names[i], tree_names2[i],common_splits_df$tree_set) 
+}
+common_splits_df$tree_set<-gsub("\\+", "\\ + ",common_splits_df$tree_set)
+
 tree_p<-list()
 for(i in seq_along(trees)){
   tmp_p<- ggtree(trees[[i]], branch.length = "none")
@@ -102,14 +97,16 @@ geom_point(aes(x=x,y=y, color=Phylogeny), shape=16, size=10,alpha=0.6)+
 scale_color_manual(values = setNames(
     RColorBrewer::brewer.pal(length(unique(common_splits_df$tree_set)), "Dark2"),
     unique(common_splits_df$tree_set)))+
-    theme(legend.position = "bottom")
+    theme_void()
+    theme(legend.position = c(0.5,0.5))
 
 
 
-svg(paste0(figures,"compare_topologies.svg"), width = 14, height = 7)
-ggarrange(plotlist = tree_p, ncol = 4, nrow = 1, labels = LETTERS[1:4],legend="bottom", legend.grob = get_legend(legend))  
+svg(paste0(figures,"compare_topologies.svg"), width = 8, height = 16)
+ggarrange(plotlist = tree_p, ncol = 2, nrow = 3, labels = LETTERS[1:5],legend= "bottom", legend.grob = get_legend(legend))  
 dev.off()
 
+plot(get_legend(legend))
 
 
 

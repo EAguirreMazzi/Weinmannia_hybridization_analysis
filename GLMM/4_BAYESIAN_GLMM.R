@@ -13,7 +13,7 @@ fpath<- paste(wd,"GLMM/", sep="")
 df_lm<-read.table( file=paste0(fpath, "Ready_data_frame.txt"),sep="\t", header = TRUE)
 
 #rename variables to avoid changing downstream script
-names(df_lm)[names(df_lm)%in% c("geo_dist_mean","phylo_dist_min")] <- c("geo_dist","phylo_dist")
+names(df_lm)[names(df_lm)%in% c("geo_dist_mean","phylo_dist_mean")] <- c("geo_dist","phylo_dist")
 
 #prepare a df for lm framework
 #1st set a cap on geographic distance to avoid false tendency driven by outliers (basically sorbifolia)
@@ -30,24 +30,30 @@ range(df_lm$geo_dist)
 
 
 #set up the model formulas and names of variables
-fixed_effects<- cbind.data.frame(variable=c("FST", "phylo_dist", "geo_dist","KSD"), 
-    name= c("Fixation index (FST)", "Phylogenetic distance (substitutions/site)", "Mean geographic distance (Km)", "Altitudinal distribution dissimilarity (KSD)"),
-    short_name= c("FST", "Phylogenetic\ndistance", "Geographic\ndistance", "Altitudinal\ndissimilarity"))
+fixed_effects<- cbind.data.frame(variable=c("FST", "phylo_dist","TCPD_net", "geo_dist","KSD"), 
+    name= c("Fixation index (FST)", "Phylogenetic distance\n(substitutions/site)","Phylogenetic distance\n(TCDI)", "Geographic distance (Km)", "Altitudinal dissimilarity (KSD)"),
+    short_name= c("FST", "Phylogenetic\ndistance","Phylogenetic\ndistance (TCDI)", "Geographic\ndistance", "Altitudinal\ndissimilarity"))
 response_variables <- cbind.data.frame(variable_sufix = c("_all", "_F12", "_BX"),
     names   =  c("(BX + F1|F2)","(F1|F2)","(BX)"))
 model_setup<- cbind.data.frame(
-    index=1:6,
-    variable_sufix = rep(c("_all", "_F12", "_BX"),each=2),
-    model_legend = rep(c("All hybrids", "F1 or F2 hybrids" ,"Backcross hybrids"),each=2),
-    response_names = paste0("Proportion of hybrids ", rep(c("(BX + F1|F2)","(F1|F2)","(BX)"),each=2)),
-    genetic_dist_metric = rep(c("FST_distance", "Phylogenetic_distance"),3),
+    index=1:9,
+    variable_sufix = rep(c("_all", "_F12", "_BX"),each=3),
+    model_legend = rep(c("All hybrids", "F1 or F2 hybrids" ,"Backcross hybrids"),each=3),
+    response_names = paste0("Proportion of hybrids ", rep(c("(BX + F1|F2)","(F1|F2)","(BX)"),each=3)),
+    genetic_dist_metric = rep(c("FST_distance", "Phylogenetic_distance","TCDI"),3),
     equation =  c(
+        #all hybrid models
         "(F1_F2 + BX0 + BX1) | resp_trials(Nindiv) ~ scale(FST) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
         "(F1_F2 + BX0 + BX1) | resp_trials(Nindiv) ~ scale(phylo_dist) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
+        "(F1_F2 + BX0 + BX1) | resp_trials(Nindiv) ~ scale(TCPD_net) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
+        # F1 F2 only models
         "(F1_F2) | resp_trials(Nindiv) ~ scale(FST) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
         "(F1_F2) | resp_trials(Nindiv) ~ scale(phylo_dist) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
+        "(F1_F2) | resp_trials(Nindiv) ~ scale(TCPD_net) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
+        # Backcross only models
         "(BX0 + BX1) | resp_trials(Nindiv) ~ scale(FST) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
-        "(BX0 + BX1) | resp_trials(Nindiv) ~ scale(phylo_dist) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))"
+        "(BX0 + BX1) | resp_trials(Nindiv) ~ scale(phylo_dist) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))",
+        "(BX0 + BX1) | resp_trials(Nindiv) ~ scale(TCPD_net) + scale(KSD) + scale(geo_dist) + (1|mm(source0, source1))"
 ))
 
 
@@ -74,20 +80,20 @@ bprior <- c(
 ##CHECK stanconde to check if these made it to the model
 # stancode(model_setup$equation[1],data= df_lm, family = zero_inflated_beta_binomial(),prior = bprior)
 
-
-## Fit models
-for(i in model_setup$index){
-    fit <- brm( formula= as.formula(model_setup$equation[i]), 
-        family = zero_inflated_beta_binomial(),
-        data =df_lm,
-        prior = bprior, 
-        iter=10000,
-#        control = list(adapt_delta = 0.95),
-        cores=6,
-        save_model=paste0(fpath,"Stan_model.stan")
-    )
-    save(fit, file=paste0(fpath, "fit",model_setup$variable_sufix[i],"_",model_setup$genetic_dist_metric[i], ".RData"))
-}
+# model_setup[c(3,6,9),]
+# ## Fit models
+# for(i in model_setup$index[c(3,6,9)]){
+#     fit <- brm( formula= as.formula(model_setup$equation[i]), 
+#         family = zero_inflated_beta_binomial(),
+#         data =df_lm,
+#         prior = bprior, 
+#         iter=10000,
+# #        control = list(adapt_delta = 0.95),
+#         cores=6,
+#         save_model=paste0(fpath,"Stan_model.stan")
+#     )
+#     save(fit, file=paste0(fpath, "fit",model_setup$variable_sufix[i],"_",model_setup$genetic_dist_metric[i], ".RData"))
+# }
 
 
 #initialize objects to store plots and model data
@@ -214,7 +220,7 @@ summary_fit<-rbind(summary_fit$fixed,summary_fit$random$mmsource0source1,summary
 summary_fit<- cbind(parameter=gsub("scale","",rownames(summary_fit)),summary_fit)
 summary_fit$MAP<-effect_estimates$MAP[match(summary_fit$parameter, effect_estimates$parameter)]
 summary_fit$hdi_text<- rep(NA,7)
-summary_fit$hdi_text[2:4]<- paste0("MAP = ",round(summary_fit$MAP[2:4],3),"\n95%CI = ", round(summary_fit[2:4,"l-95% CI"],3)," to ",round(summary_fit[2:4,"u-95% CI"],3))
+summary_fit$hdi_text[2:4]<- paste0("MAP = ",round(summary_fit$MAP[2:4],3),"; 95%CI = ", round(summary_fit[2:4,"l-95% CI"],3)," to ",round(summary_fit[2:4,"u-95% CI"],3))
 
 # ggplot(data=summary_fit[2:4,])+
 # geom_violin(data=melt(draws), aes(x=value, y=variable))+
@@ -236,9 +242,6 @@ bayes_R2_fits[[i]] <- bayes_R2_fit
 loo_diagnostics[[i]] <- loo_diagnostic$estimates
 }
 
-
-
-
 #plot model coefficients
 # plot model predictions for each predictor while fixing the other predictors as average
 #genetic distance metric
@@ -247,7 +250,7 @@ all_model_coefficients<- do.call(rbind,model_coefficient_tables)
 all_model_coefficients$response_variable <- rep(model_setup$model_legend,each=7)
 all_model_coefficients$molecular_distance_metric <- rep(model_setup$genetic_dist_metric,each=7)
 
-fixeff_est <-all_model_coefficients[all_model_coefficients$parameter %in% c("FST", "phylo_dist","geo_dist", "KSD"),
+fixeff_est <-all_model_coefficients[all_model_coefficients$parameter %in% c("FST", "phylo_dist","TCPD_net","geo_dist", "KSD"),
     c("parameter","response_variable","molecular_distance_metric","l-95% CI","u-95% CI","MAP")]
 
 fixeff_est$parameter<- factor(fixed_effects$short_name[match(fixeff_est$parameter, fixed_effects$variable)],
@@ -272,7 +275,6 @@ write.table(coefficient_report_table, file=paste0(fpath, "Model_coefficients_GLM
 # Set a fixed seed for reproducible jitter
 #for each model generate predicted values one predictor at a time while setting the other predictors to mean values
 conditional_predicted_values <- list()
-
 for(i in model_setup$index){
     rm(fit)
     load(file=paste0(fpath, "fit",model_setup$variable_sufix[i],"_",model_setup$genetic_dist_metric[i], ".RData"))
@@ -280,9 +282,13 @@ for(i in model_setup$index){
     if(model_setup$genetic_dist_metric[i]=="FST_distance"){
     genetic_dist_cond_eff<- conditional_effects(fit, effects= "FST", resolution= nrow(df_lm))$FST[,c("FST","estimate__", "lower__", "upper__")]
     genetic_dist_cond_eff$obs_value_x<- df_lm[,"FST"]
-      } else { 
+    } else if (model_setup$genetic_dist_metric[i]=="Phylogenetic_distance") {
     genetic_dist_cond_eff<- conditional_effects(fit, effects= "phylo_dist",resolution= nrow(df_lm))$phylo_dist[,c("phylo_dist","estimate__", "lower__", "upper__")] 
     genetic_dist_cond_eff$obs_value_x<- df_lm[,"phylo_dist"]
+    
+    } else if (model_setup$genetic_dist_metric[i]=="TCDI") {
+    genetic_dist_cond_eff<- conditional_effects(fit, effects= "TCPD_net",resolution= nrow(df_lm))$TCPD_net[,c("TCPD_net","estimate__", "lower__", "upper__")] 
+    genetic_dist_cond_eff$obs_value_x<- df_lm[,"TCPD_net"]
     }
     genetic_dist_cond_eff$fixed_effect <- names(genetic_dist_cond_eff)[1]
     names(genetic_dist_cond_eff)[1] <- "value_x"
@@ -303,10 +309,15 @@ for(i in model_setup$index){
     tmp$genetic_distance_metric <- model_setup$genetic_dist_metric[i]
     tmp$obs_y <- df_lm[,(paste0("estimate_proportion",model_setup$variable_sufix[i] ))]
     conditional_predicted_values[[i]] <- tmp
-}
+ }
 conditional_predicted_values<-do.call(rbind.data.frame,conditional_predicted_values)
+
+#
 conditional_predicted_values$fixed_effect <- fixed_effects$name[match(conditional_predicted_values$fixed_effect,fixed_effects$variable)]
 conditional_predicted_values$fixed_effect<- factor(conditional_predicted_values$fixed_effect, levels=fixed_effects$name)
+
+
+conditional_predicted_values$response_variable<- factor(conditional_predicted_values$response_variable,levels = c("All hybrids","F1 or F2 hybrids","Backcross hybrids"))
 
 #pred vals plot
 predicted_values <- ggplot(data= conditional_predicted_values)+
@@ -318,12 +329,13 @@ predicted_values <- ggplot(data= conditional_predicted_values)+
     scale_color_manual(values=RColorBrewer::brewer.pal(3, "Dark2"))+
     scale_fill_manual(values=RColorBrewer::brewer.pal(3, "Dark2"))+
     facet_grid(rows=vars(response_variable), cols=vars(fixed_effect),scales=c("free"), switch = "x")+
-    ylab("Estimate proportion of hybrids")+xlab("Predictor")+
-    theme_minimal()
+    ylab("Estimate proportion of hybrids")+xlab("Predictor")+labs(color="Evolutionary/Genetic\ndistance")+
+    theme_minimal()+guides(fill = "none")
 
 
+fixeff_est$response_variable<- factor(fixeff_est$response_variable,levels = c("All hybrids","F1 or F2 hybrids","Backcross hybrids"))
 #effect size plor
-jitter_pos <- position_jitter(width = 0.1, height = 0.1, seed = 123)
+jitter_pos <- position_jitter(width = 0, seed = 123)
 effect_sizes<- ggplot(data=fixeff_est)+
     geom_segment(aes(y=!!sym("u-95% CI"), yend=!!sym("l-95% CI"), x=parameter, xend=parameter,color=molecular_distance_metric),position = jitter_pos,alpha=0.7, linewidth=1)+
     geom_point(aes(y=MAP,x=parameter, color=molecular_distance_metric),position = jitter_pos, size=3, alpha=0.7)+
@@ -335,9 +347,75 @@ effect_sizes<- ggplot(data=fixeff_est)+
 
 
 
+
 svg(paste0(fpath,"effect_sizes.svg"),width = 15, height = 8)
 ggarrange(predicted_values,effect_sizes, common.legend = TRUE, ncol=2, widths = c(1,0.5), labels = c("A","B"))
 dev.off()
+
+
+
+
+#new variant of figures for final paper.
+
+
+fixeff_est$Parameter <- as.character(fixeff_est$parameter)
+fixeff_est$Parameter[fixeff_est$Parameter %in% c("FST", "Phylogenetic\ndistance", "Phylogenetic\ndistance (TCDI)")] <- "Evolutionary/Genetic\ndistance"
+fixeff_est$Parameter <- factor(fixeff_est$Parameter, levels = c("Evolutionary/Genetic\ndistance","Geographic\ndistance","Altitudinal\ndissimilarity")) 
+
+effect_sizes_new<- ggplot(data=fixeff_est)+
+    geom_segment(aes(y=!!sym("u-95% CI"), yend=!!sym("l-95% CI"), x=Parameter, xend=Parameter,color=molecular_distance_metric),position = jitter_pos,alpha=0.7, linewidth=1)+
+    geom_point(aes(y=MAP,x=Parameter, color=molecular_distance_metric),position = jitter_pos, size=3, alpha=0.7)+
+    scale_color_manual(values=RColorBrewer::brewer.pal(3, "Dark2"))+
+    geom_hline(yintercept = 0, linetype=2, color="blue")+
+    labs(x = "Predictor", y = "Effect Size (slope coefficient)", color="Evolutionary/Genetic\ndistance") +
+    facet_grid(rows=vars(response_variable), scales = "free")+
+    theme_minimal()+theme(legend.position = "top")
+
+
+
+svg(paste0(figures,"FIGURE5_effect_sizes.svg"),width = 8, height = 7)
+effect_sizes_new
+dev.off()
+
+svg(paste0(figures,"FIGURES12_Predicted_values.svg"),width =15, height = 9)
+predicted_values +theme(legend.position = "top")
+dev.off()
+
+
+ c(1,0.5)
+
+
+#make a simplified version of effect size plot for presentations
+
+fixeff_est_reduced<- fixeff_est
+fixeff_est_reduced$parameter <- as.character(fixeff_est_reduced$parameter)
+
+fixeff_est_reduced$parameter[fixeff_est_reduced$parameter %in% c("FST","Phylogenetic\ndistance (TCDI)" ,"Phylogenetic\ndistance")] <- "Evolutionary/Genetic\ndistance"
+fixeff_est_reduced$parameter <- factor(fixeff_est_reduced$parameter, levels = c("Evolutionary/Genetic\ndistance","Geographic\ndistance","Altitudinal\ndissimilarity"))
+
+fixeff_est_reduced<-fixeff_est_reduced[!fixeff_est_reduced$response_variable == "All hybrids",]
+fixeff_est_reduced<-fixeff_est_reduced[fixeff_est_reduced$molecular_distance_metric == "TCDI",]
+
+
+jitter_pos <- position_jitter(width = 0.1,seed = 123)
+
+effect_sizes_red<- ggplot(data=fixeff_est_reduced)+
+    geom_segment(aes(y=!!sym("u-95% CI"), yend=!!sym("l-95% CI"), x=parameter, xend=parameter,color=response_variable),position = jitter_pos,alpha=0.7, linewidth=1)+
+    geom_point(aes(y=MAP,x=parameter, color=response_variable),position = jitter_pos, size=5, alpha=0.7)+
+    scale_color_manual(values=RColorBrewer::brewer.pal(2, "Dark2"))+
+    geom_hline(yintercept = 0, linetype=2, color="blue")+
+    labs(x = "Predictor", y = "Effect Size\n(slope coefficient)", color="Hybrid generation") +
+    #facet_grid(rows=vars(response_variable), scales = "free")+
+    theme_minimal()+
+    theme(legend.position = "top",
+        text = element_text(size = 18))
+
+svg(paste0(figures,"/presentation/effect_sizes_reduced.svg"),width =8 , height = 4)
+effect_sizes_red
+dev.off()
+
+
+
 
 #plot diagnostic plots
 #make legend for these plots
@@ -384,3 +462,4 @@ mean(cors_bs_summ, na.rm=TRUE)
 GVIFs_summ<-do.call(rbind,GVIFs)
 mean(GVIFs_summ$VIF)
 range(GVIFs_summ$VIF)
+

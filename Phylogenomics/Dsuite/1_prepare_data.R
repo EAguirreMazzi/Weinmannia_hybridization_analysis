@@ -25,18 +25,16 @@ vcfR<-min_mac(vcfR, min.mac = 1)
 #write.vcf(vcfR, paste0(wd,"Dsuite/phyALL_SNPfiltr.allsnps.vcf.gz"))
 vcfR.thin<-distance_thin(vcfR, min.distance = 36)
 write.vcf(vcfR.thin,paste0(wd,"Dsuite/ALL248_7919_SNPfiltr.usnps.vcf.gz"))
-
 popmap<-popmap[popmap$Sequence_ID %in% colnames(vcfR.thin@gt)[-1],]
-
 aggregate(popmap$Sequence_ID, list(popmap$species), FUN=length)
 
 #Prepare phylogenies for Dsuite
 path_to_topologies<- c(
   raxml = "2_hybridization/central_andes/v6/phylogenomics/RAxML/filt_10X/species_tree/RAxML_bestTree.species_tree_booster_rooted.nw",
   svdq = "2_hybridization/central_andes/v6/phylogenomics/SVDQ/filt_10X/RAxML_result.svd_boot_ML_BL_booster",
-  snaqma = "2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/net1_majtree_rooted.nw",
-  snaqmi ="2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/net1_mintree_rooted.nw"
+  snaqma = "2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/2alleles/SNaQ_h2_major_tree_bestnet.nw"
 )
+
 #Check if they have BS ans BL
 trees<-lapply(path_to_topologies, FUN=read.tree)
 lapply(trees,function(x){x$node.label})

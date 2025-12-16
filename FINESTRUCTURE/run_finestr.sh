@@ -10,7 +10,7 @@ ulimit -c 0 # coredumpsize
 ulimit -l unlimited # memorylocked
 ulimit -v unlimited # vmemoryuse
 ulimit -s unlimited # stacksize
-PREFIX=W239
+PREFIX=
 /fineRADstructure/RADpainter paint ${PREFIX}.radpainter > finerad.log
 /fineRADstructure/finestructure -x 100000 -y 100000 -z 1000 ${PREFIX}_chunks.out ${PREFIX}_chunks.mcmc.xml >> finerad.log
 /fineRADstructure/finestructure -m T -x 10000 ${PREFIX}_chunks.out ${PREFIX}_chunks.mcmc.xml ${PREFIX}_chunks.mcmcTree.xml >> finerad.log

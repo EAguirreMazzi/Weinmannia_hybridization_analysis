@@ -26,13 +26,14 @@
 
 
 ### 1) EDIT THE FOLLOWING THREE LINES TO PROVIDE PATHS TO THE fineRADstructure OUTPUT 
-setwd("2_hybridization/central_andes/v5/FineSTRUCTURE/W239") ## The directory where the files are located
+setwd("2_hybridization/central_andes/v6/FINESTRUCTURE") ## The directory where the files are located
+list.files(getwd())
 
 chunkfile<-list.files()[grep("_chunks.out",list.files())] ## RADpainter output file
 mcmcfile<-list.files()[grep("_chunks.mcmc.xml",list.files())] ## finestructure mcmc file
 treefile<-list.files()[grep("_chunks.mcmcTree.xml",list.files())] ## finestructure tree file
 ### 2) EDIT THIS PATH TO WHERE YOU WANT THE PLOTS:
-plotsFolder <- getwd()
+plotsFolder <- "2_hybridization/central_andes/v6/FINESTRUCTURE/"
 ### 3) SET VALUES FOR THESE VARIABLES: "analysisName" will be included in output plots
 analysisName <- "finestructure";  maxIndv <- 10000; maxPop<-10000
 
@@ -78,13 +79,13 @@ datamatrix<-dataraw[fullorder,fullorder] # reorder the data matrix
 
 tmpmat<-datamatrix 
 tmpmat[tmpmat>maxIndv]<-maxIndv #  # cap the heatmap
-pdf(file=paste(plotsFolder,analysisName,"-SimpleCoancestry.pdf",sep=""),height=25,width=25)
+pdf(file=paste(getwd(),"/",analysisName,"-SimpleCoancestry.pdf",sep=""),height=25,width=25)
 plotFinestructure(tmpmat,dimnames(tmpmat)[[1]],dend=tdend,cols=some.colorsEnd,cex.axis=1.1,edgePar=list(p.lwd=0,t.srt=90,t.off=-0.1,t.cex=1.2))
 dev.off()
 ### Export finestructure (dendrogram) and coancestry matrix for personalized plotting
 
-write.tree(ttree, file=paste(plotsFolder,analysisName,"_finestructure_tree.nw",sep=""))
-write.table(dataraw, file=paste(plotsFolder,analysisName,"_radpainter_matrix.txt",sep=""))
+write.tree(ttree, file=paste(getwd(),"/",analysisName,"_finestructure_tree.nw",sep=""))
+write.table(dataraw, file=paste(getwd(),"/",analysisName,"_radpainter_matrix.txt",sep=""))
 
 
 

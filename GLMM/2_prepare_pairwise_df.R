@@ -27,8 +27,7 @@ test_summary<- cbind(test_summary,
       prop_test_F12[,c("estimate_proportion_F12", "p_val_F12")],
       prop_test_BX[,c("estimate_proportion_BX", "p_val_BX")])
 
-
-
+test_summary
 
 #first complete information or those pairs of species where no hybrids were detected
 #basically count how many speciemesn there are and complete the data
@@ -37,6 +36,7 @@ pairs_with_no_hybrids <-data.frame(matrix(0,nrow= length(test_with_no_hybrids), 
 names(pairs_with_no_hybrids) <- names(test_summary)
 pairs_with_no_hybrids$test <- test_with_no_hybrids
 pairs_with_no_hybrids$Nloci <- pairs_with_no_hybrids$p_val_all <- pairs_with_no_hybrids$p_val_F12 <- pairs_with_no_hybrids$p_val_BX <- NA
+
 for(i in seq_along(pairs_with_no_hybrids$test)){
     vect<-db[,pairs_with_no_hybrids$test[i]]
     vect<-vect[!vect=="exclude"]
@@ -47,8 +47,11 @@ for(i in seq_along(pairs_with_no_hybrids$test)){
 }
 hybrid_complete<-rbind.data.frame(test_summary, pairs_with_no_hybrids)
 
+names(hybrid_complete)
+
 #complete the reverse(this is needed to make the matrix symetric when plotting)
-hybrid_complete_rev<-hybrid_complete[,c(1:3, 5,4, 6,7, 9,8, 10:15)]
+hybrid_complete_rev<-hybrid_complete[,c(1:3, 5,4, 6:7, 9,8, 10:15)]
+
 names(hybrid_complete_rev)<- names(hybrid_complete)
 hybrid_complete<-rbind(hybrid_complete,hybrid_complete_rev)
 
@@ -73,6 +76,10 @@ df_lm <- merge(hybrid_complete, distances, by=c("source0","source1"))
 dim(df_lm)
 names(df_lm)
 
+
+
+
 write.table(df_lm, row.names=FALSE, col.names=TRUE, sep="\t", quote=FALSE,
             file=paste0(fpath, "Ready_data_frame.txt"))
 
+df_lm[df_lm$test=="test45",]

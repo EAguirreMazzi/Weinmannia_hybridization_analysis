@@ -13,12 +13,15 @@ path_to_final_trees<-"2_hybridization/central_andes/v6/phylogenomics/final_topol
 path_to_topologies<- c(
   raxml = "2_hybridization/central_andes/v6/phylogenomics/RAxML/filt_10X/species_tree/RAxML_bestTree.species_tree_booster_rooted.nw",
   svdq = "2_hybridization/central_andes/v6/phylogenomics/SVDQ/filt_10X/RAxML_result.svd_boot_ML_BL_booster",
-  snaqma = "2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/net1_majtree_rooted.nw",
-  snaqmi ="2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/net1_mintree_rooted.nw"
+  snaq_h2 = "2_hybridization/central_andes/v6/phylogenomics/PhyloNetworks/2alleles/SNaQ_h2_major_tree_bestnet.nw",
+  phylonet_h3 ="2_hybridization/central_andes/v6/phylogenomics/PhyloNet/phylonet_bestnet_levelk_h3.majortree",
+  admixtools_h5="2_hybridization/central_andes/v6/admixtools/automated_graph_as_newick/admixtools_levelk_5.majortree"
 )
+
+
 #Check if they have BS ans BL
 trees<-lapply(path_to_topologies, FUN=read.tree)
-lapply(trees,function(x){x$node.label})
+lapply(trees,function(x){x$node.label<-NULL})
 lapply(trees,function(x){x$edge.length })
 #to better compare topologies drop outgroups except one
 trees<-drop.tip.multiPhylo(trees, c("tinctoria", "mauritiana"))
@@ -28,17 +31,30 @@ trees<-root.multiPhylo(trees, c( "trichosperma"), resolve.root=TRUE)
 is.rooted(trees)
 #root those unrooted
 trees<-lapply(trees,function(x){ladderize(x,right = FALSE)})
+#visualize
+
 #for visualization add edge lengths to svdq
 trees$svdq$edge.length<-rep(1, length(trees$svdq$edge.length))
+trees$snaq_h2$edge.length<-rep(1, length(trees$snaq_h2$edge.length))
+trees$phylonet_h3$edge.length
+trees$admixtools_h5$edge.length<-<-rep(1, length(trees$admixtools_h5$edge.length))
 
 
+library(ggtree)
+source("2_hybridization/central_andes/scripts/FIGURES/compare_topologies.r")
 
-source("2_hybridization\central_andes\scripts\FIGURES\compare_topologies.r")
+
 svg(paste0(figures,"compare_topologies.svg"), width = 14, height = 14)
-ggpubr::ggarrange(plotlist = tree_p, ncol = 2, nrow = 2, labels = LETTERS[1:4])  
+ggpubr::ggarrange(plotlist = tree_p, ncol = 3, nrow = 2, labels = LETTERS[1:5])  
 dev.off()
+
+svg(paste0(figures,"compare_topologies_legend.svg"), width = 14, height = 14)
+plot(get_legend(legend))
+dev.off()
+
 common_splits_df
 for(tree in seq_along(trees)){write.tree(trees[[tree]], file=paste0(path_to_final_trees, names(trees)[tree],".nw"))}
+
 
 
 

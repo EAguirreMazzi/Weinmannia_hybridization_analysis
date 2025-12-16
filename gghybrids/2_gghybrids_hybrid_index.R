@@ -38,7 +38,3 @@ for(i in 6:nrow(test_info)){
 
 #df<-read.table(
 # paste(fpath,"gghybrid_allpairs.txt", sep = ""), header=TRUE)
-
-
-
-

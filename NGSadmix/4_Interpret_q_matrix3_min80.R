@@ -1,4 +1,5 @@
 rm(list = ls())
+
 library(reshape2)
 library(ggpubr)
 library(ggplot2)
@@ -6,7 +7,11 @@ library(RColorBrewer)
 NGSAdmixture_version <- "min80"
 source("2_hybridization/central_andes/scripts/common_info.R")
 
+report<-aggregate(db$admix_category, list(db$admix_category), FUN=length)
+report$P<-report$x/470
 
+sum(report$x)
+(132+27)/470
 ##470*(6/15)
 prefix<-"WCA470_min80"
 dataset<-"minInd235"#c("minInd0","minInd140","minInd210")

@@ -1,6 +1,7 @@
 
 
 
+
 rm(list= ls())
 library(ggplot2)
 library(ggpubr)
@@ -11,6 +12,7 @@ source("2_hybridization/central_andes/scripts/common_info.R")
 load(file = paste0(figures,"FIGURE_1A_min80.Rdata"))
 structure_horiz <- structure_horiz + labs( subtitle = paste0("      *= Putative hybrids","      ","K = 10"))
 structure_horiz$layers[[4]]$mapping$y <- structure_horiz$layers[[4]]$mapping$y+0.02
+
 
 structure_verti <- structure_verti + labs(caption = "*= putative hybrids" , subtitle = "K = 10")
 structure_verti$layers[[4]]$mapping$x <- structure_verti$layers[[4]]$mapping$x+0.02
@@ -38,15 +40,17 @@ modified_plot$layers[[4]]$aes_params$shape <- 20
 modified_plot$layers[[4]]$aes_params$alpha <- 0.7
 #for hibrid points
 modified_plot$layers[[5]]$aes_params$size <- 0.4
-modified_plot$layers[[5]]$aes_params$shape <- 8
+#modified_plot$layers[[5]]$aes_params$shape <- 8
 modified_plot$layers[[5]]$aes_params$alpha <- 0.75
 #for species labels
-modified_plot$layers[[6]]$aes_params$size <- 2.5 #text
+modified_plot$layers[[6]]$aes_params$size <- 4 #text
 #modify other parameters
 modified_plot <- modified_plot +
- theme(axis.title = element_text(size = 4),axis.text = element_text(size = 4))
+ theme(axis.title = element_text(size = 10),axis.text = element_text(size = 6), text = element_text(size=20))
 assign(plot_i, modified_plot)
 }
+
+
 #MAKE legend for figure2
 group_species$dummy_x <- 1:15
 group_species$dummy_y <- 1:15
@@ -55,7 +59,7 @@ legend_dummy<- ggplot(group_species[1:11,])+
     geom_bar(aes(y=dummy_y, fill=species))+
     geom_point(aes(x=dummy_x, y=dummy_y, shape=Admixture_category))+
     scale_fill_manual(values = setNames(group_species$color[1:11],gsub("hybrid","Putative hybrid", group_species$species[1:11])))+
-    scale_shape_manual(values = setNames(c(20, 8), c("Pure", "Putative hybrid")) )+
+    scale_shape_manual(values = setNames(c(20, 3), c("Pure", "Putative hybrid")) )+
     theme(legend.position = "bottom")
 
 legend_grob<-get_legend(legend_dummy)
@@ -67,10 +71,29 @@ PCA2x2<-ggarrange(pcoa_all, pcoa_gA, pcoa_gB, nrow = 1, ncol=3, labels = c("AB",
 
 
 #vert<- ggarrange(structure_verti, PCA2x2, ncol = 2, widths = c(0.5, 2.5))
-horiz<- ggarrange(structure_horiz, PCA2x2, nrow = 2, heights = c(0.4, 0.6),
+horiz<- ggarrange(structure_facet, PCA2x2, nrow = 2, heights = c(0.4, 0.6),
 legend.grob = legend_grob, legend = "bottom")
 
 svg(paste0(figures, "Figure_2.svg"), width = 9, height = 6 )
 horiz
 dev.off()
+
+
+
+
+figs<-"2_hybridization/central_andes/v6/FIGURES/presentation/"
+#make animated plot for presentations
+pcoa_all1<-pcoa_all;pcoa_all1$layers[5]<-NULL
+pcoa_gA1<-pcoa_gA;pcoa_gA1$layers[5]<-NULL
+pcoa_gB1<-pcoa_gB;pcoa_gB1$layers[5]<-NULL
+
+svg(paste0(figs,"PCoA_1.svg"), width = 7,height = 4.5)
+ggarrange(pcoa_all1,ggarrange(pcoa_gA1,pcoa_gB1,nrow = 2), ncol = 2, nrow=1, widths = c(1,0.5))
+dev.off()
+
+svg(paste0(figs,"PCoA_2.svg"), width = 7,height = 4.5)
+ggarrange(pcoa_all,ggarrange(pcoa_gA,pcoa_gB,nrow = 2), ncol = 2, nrow=1, widths = c(1,0.5))
+dev.off()
+
+
 

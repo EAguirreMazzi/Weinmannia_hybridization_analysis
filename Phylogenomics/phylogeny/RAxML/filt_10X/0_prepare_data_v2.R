@@ -23,22 +23,30 @@ write.table(popmap[,c("Sequence_ID","index")], file=paste0(outpath,"/specimen_tr
 bsub -G compute-christine.e.edwards -q general -R "rusage[mem=8GB]" \
      -a "docker(gcc:12.2.0)" /bin/bash -c \
      "/storage1/fs1/christine.e.edwards/Active/aguirre/stacks/stacks-2.68/populations -P /storage1/fs1/christine.e.edwards/Active/weinmannia/stacks/ustacks_all -M /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/species_tree/popmap.txt -O /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/species_tree/ -R 0.40 --min-maf 0.05 --phylip-var-all -t8"
+#Make a vcf for this guys as well (use species popmap or not does not make much difference since we don't filter within pops)
+bsub -G compute-christine.e.edwards -q general -R "rusage[mem=8GB]" \
+     -a "docker(gcc:12.2.0)" /bin/bash -c \
+     "/storage1/fs1/christine.e.edwards/Active/aguirre/stacks/stacks-2.68/populations -P /storage1/fs1/christine.e.edwards/Active/weinmannia/stacks/ustacks_all -M /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/species_tree/popmap.txt -O /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/species_tree/ -R 0.50 --min-maf 0.05 --vcf -t8"
 
-
+#FOR SPECIMEN TREE
 bsub -G compute-christine.e.edwards -q general -R "rusage[mem=8GB]" \
      -a "docker(gcc:12.2.0)" /bin/bash -c \
      "/storage1/fs1/christine.e.edwards/Active/aguirre/stacks/stacks-2.68/populations -P /storage1/fs1/christine.e.edwards/Active/weinmannia/stacks/ustacks_all -M /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree/popmap.txt -O /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree/ -R 0.40 --min-maf 0.05 --phylip-var-all -t8"
-
+bsub -G compute-christine.e.edwards -q general -R "rusage[mem=8GB]" \
+     -a "docker(gcc:12.2.0)" /bin/bash -c \
+     "/storage1/fs1/christine.e.edwards/Active/aguirre/stacks/stacks-2.68/populations -P /storage1/fs1/christine.e.edwards/Active/weinmannia/stacks/ustacks_all -M /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree_R20/popmap.txt -O /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree_R20/ -R 0.20 --min-maf 0.05 --phylip-var-all -t8"
+bsub -G compute-christine.e.edwards -q general -R "rusage[mem=8GB]" \
+     -a "docker(gcc:12.2.0)" /bin/bash -c \
+     "/storage1/fs1/christine.e.edwards/Active/aguirre/stacks/stacks-2.68/populations -P /storage1/fs1/christine.e.edwards/Active/weinmannia/stacks/ustacks_all -M /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree_R30/popmap.txt -O /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree_R30/ -R 0.30 --min-maf 0.05 --phylip-var-all -t8"
+bsub -G compute-christine.e.edwards -q general -R "rusage[mem=8GB]" \
+     -a "docker(gcc:12.2.0)" /bin/bash -c \
+     "/storage1/fs1/christine.e.edwards/Active/aguirre/stacks/stacks-2.68/populations -P /storage1/fs1/christine.e.edwards/Active/weinmannia/stacks/ustacks_all -M /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree_R50/popmap.txt -O /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree_R50/ -R 0.50 --min-maf 0.05 --phylip-var-all -t8"
 #then run phylogenies
 #sed -i '$d' populations.all.phylip #RUN THIS ONLY ONCE WILL REMOVE THRASH AT THE END OF FILE
-
 bsub -G compute-christine.e.edwards -q general -R "rusage[mem=32GB]" \
      -a "docker(condaforge/mambaforge)" /bin/bash -c \
      "/storage1/fs1/christine.e.edwards/Active/aguirre/conda/envs/ipyrad_pkg/bin/raxmlHPC-PTHREADS-AVX2 -f a -s /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/species_tree/populations.all.phylip -x 12345 -p 12345 -m GTRCAT -# 200 -T16 -n species_tree"
-
 bsub -G compute-christine.e.edwards -q general -R "rusage[mem=32GB]" \
      -a "docker(condaforge/mambaforge)" /bin/bash -c \
-     "/storage1/fs1/christine.e.edwards/Active/aguirre/conda/envs/ipyrad_pkg/bin/raxmlHPC-PTHREADS-AVX2 -f a -s /storage1/fs1/christine.e.edwards/Active/weinmannia/2_CA_hybrids/v6/RAxML/filt_10X/specimen_tree/populations.all.phylip -x 12345 -p 12345 -m GTRCAT -# 200 -T16 -n specimen_tree"
-
-
+     "/storage1/fs1/christine.e.edwards/Active/aguirre/conda/envs/ipyrad_pkg/bin/raxmlHPC-PTHREADS-AVX2 -f a -s ./populations.all.phylip -p 12345 -x 12345 -m GTRCAT -T16 -# 200 -n tree_search_a"
 

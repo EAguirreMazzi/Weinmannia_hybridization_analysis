@@ -1,0 +1,58 @@
+#!usr/bin/bash
+
+# To create a blacklist of loci and then remove those loci from all three files (.tags.gz, .snps.gz, .alleles.gz),we follow these steps:
+
+# Step 1: Create the Blacklist
+# First, extract loci IDs from the .tags.gz file where the number of unique samples is less than 4. Use awk with zcat or gunzip -c:
+#
+zcat catalog.tags.tsv.gz | awk -F'\t' '
+{
+    if (NR > 1) {
+        n = split($4, reads, ",");  # Split column 4 by commas
+        split("", samples);        # Initialize an empty associative array
+        for (i = 1; i <= n; i++) {
+            split(reads[i], parts, "_");  # Split each read by "_"
+            samples[parts[1]] = 1;       # Use the sample ID as a key
+        }
+        if (length(samples) < 8) {       # If less than 4 unique samples
+            print $1;                    # Output the locus ID
+        }
+    }
+}' > catalog_blacklist_min8.txt
+
+# Step 2: Remove Loci from All Catalog Files
+# Now that you have the blacklist.txt, use it to filter the loci in all catalog files. For this, grep -F -v can be used to exclude lines with matching locus IDs:
+# Remove Loci from .tags.gz
+##MAKE SURE TO BACKUP THE CATALOG BEFORE THIS
+
+37171208
+
+mkdir catalog_min8
+zcat catalog.tags.tsv.gz | awk 'NR==FNR {blacklist[$1]; next} !($1 in blacklist)' catalog_blacklist_min8.txt - | gzip > catalog_min8/catalog.tags.tsv.gz
+#Remove Loci from .snps.gz
+zcat catalog.snps.tsv.gz | awk 'NR==FNR {blacklist[$1]; next} !($1 in blacklist)' catalog_blacklist_min8.txt - | gzip > catalog_min8/catalog.snps.tsv.gz
+#Remove Loci from .alleles.gz
+zcat catalog.alleles.tsv.gz | awk 'NR==FNR {blacklist[$1]; next} !($1 in blacklist)' catalog_blacklist_min8.txt - | gzip > catalog_min8/catalog.alleles.tsv.gz
+
+#with this the catalog went from 37171208 to ~1.5M loci
+
+#Explanation of awk Command:
+#NR==FNR {blacklist[$1]; next}:
+
+#For the first file (blacklist.txt), store each locus ID in an associative array blacklist.
+#!($1 in blacklist):
+
+#For the second file (catalog files), only print lines where the first column (locus ID) is not in the blacklist.
+#-:
+
+#The hyphen reads from the standard input (output from zcat).
+#gzip:
+
+# Compresses the filtered output back into .gz format.
+# Step 3: Verify Outputs
+# Once completed, you will have the following filtered files:
+
+# filtered_catalog.tags.gz
+# filtered_catalog.snps.gz
+# filtered_catalog.alleles.gz
+# These files will exclude the loci listed in blacklist.txt
