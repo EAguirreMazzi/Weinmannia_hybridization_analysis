@@ -16,3 +16,10 @@ STRUCTURE/
 categorize_hybrids_admix.R
 compare_qmatrix.R
 X_TIGER_NGSadmix_pipeline.sh
+
+
+
+for i in $(cat .\.gitignore)
+do
+git rm --cached $i
+done
